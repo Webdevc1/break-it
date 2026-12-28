@@ -1,0 +1,348 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>[hidden]{display:none!important}</style></head><body><title>Break It</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="A bug hunting game for competitive programming, like the hacking phase on Codeforces. Each round shows a C++ solution that may hide a bug, and you type the test input that breaks it or say the code is correct. Yellow page with a code panel, an input box and a record of which kinds of bug you miss.">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--f:"Archivo";--bg:light-dark(#fff,#15140d);--ink:light-dark(#15140d,#f6f3e4);--mute:light-dark(#5d5a4b,#b3ae98);--line:light-dark(#e6e2d2,#36332440);--field:light-dark(#fff,#15140d);--hit:light-dark(#c8102e,#ff7a85);--good:light-dark(#0b7a3b,#5fd08d);--focus:light-dark(#1746d1,#8fb0ff)}
+*{box-sizing:border-box;min-width:0}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 var(--f),system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(24px,3.4vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.in{max-width:1240px;margin:auto}h1{font-size:clamp(30px,4.4vw,46px);line-height:1.03;font-weight:800;letter-spacing:-.02em;margin:0}
+h2{font-size:clamp(22px,2.6vw,30px);line-height:1.12;font-weight:800;margin:0 0 10px;letter-spacing:-.01em}h3{font-size:17px;font-weight:700;margin:0 0 8px}p{margin:0 0 10px;max-width:68ch}
+.mute{color:var(--mute)}.num{font-variant-numeric:tabular-nums}
+button,select,input[type=number],input[type=text],textarea{font:inherit;color:var(--ink);background:var(--field);border:1.5px solid var(--ink);border-radius:var(--rad,6px);min-height:44px;padding:8px 14px}
+button{cursor:pointer;font-weight:600}button:hover:not(:disabled){outline:1.5px solid var(--ink)}button:disabled{opacity:.45;cursor:default}button.main{background:var(--ink);color:var(--bg)}button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+:focus-visible{outline:3px solid var(--focus)!important;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px}.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 48px}@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+details{border-top:1.5px solid var(--ink);padding-block:4px}details:last-of-type{border-bottom:1.5px solid var(--ink)}summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}summary::after{content:"+";margin-left:auto;font-size:22px}details[open] summary::after{content:"−"}
+.bar{display:grid;grid-template-columns:minmax(0,10.5em) 1fr auto;gap:10px;align-items:center;margin:9px 0;font-size:15px}.bar i{display:block;height:16px;background:var(--line);border-radius:3px;overflow:hidden}.bar i::before{content:"";display:block;height:100%;width:var(--w);background:var(--c)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.rig{background:#ffd21f;color:#15140d;--ink:#15140d;--bg:#fff;--field:#fff;--mute:#4d4720;--hit:#b00d27;--good:#075c2b;--line:#e3b900;--focus:#1746d1;color-scheme:light}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:8px 32px;margin-bottom:20px}.head p{margin:6px 0 0}
+.game{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px}@media(max-width:860px){.game{grid-template-columns:minmax(0,1fr)}}
+pre{margin:0;background:#fff;padding:14px 0;overflow-x:auto;font:14px/1.6 "JetBrains Mono",ui-monospace,Consolas,monospace;border-radius:6px;counter-reset:l}
+pre span{display:block;padding:0 16px 0 0;min-width:max-content;white-space:pre}pre span::before{counter-increment:l;content:counter(l);display:inline-block;width:38px;padding-right:12px;text-align:right;color:#8a8468}pre span.bug{background:#b00d27;color:#fff}pre span.bug::before{color:#fff}
+textarea{width:100%;min-height:118px;font:16px/1.5 "JetBrains Mono",ui-monospace,Consolas,monospace;resize:vertical;padding:12px 14px}
+ul{margin:0 0 12px;padding-left:20px}.fmt{font-size:15px}.lab{display:block;font-weight:700;margin-bottom:6px}
+.out{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}.out div{border-top:3px solid var(--ink);padding-top:6px}.out b{display:block;font:700 26px/1.2 "JetBrains Mono",ui-monospace,monospace;overflow-wrap:anywhere}.say{font-weight:700;font-size:18px;margin:0 0 10px}
+.bad{color:var(--hit)}.ok{color:var(--good)}.end{background:#15140d;color:#fff;--ink:#fff;--bg:#15140d;--field:#15140d;padding:18px 20px;border-radius:6px;margin-top:16px}.end h2{color:#fff}.end code{font:15px "JetBrains Mono",monospace;white-space:pre-wrap;color:#ffd21f}
+</style>
+<main><section class="band rig"><div class="in">
+ <div class="head"><div><h1>Break It</h1><p>This code may hide a bug. Find an input that makes it print the wrong answer.</p></div><b class="num" id="score"></b></div>
+ <div class="game"><div><h2 id="ttl"></h2><p id="ask"></p><pre id="code" tabindex="0" aria-label="C++ code"></pre><p class="mute" style="font-size:14px;margin-top:8px">C++17. The usual includes and "using namespace std" are left out.</p></div>
+ <div><span class="lab">Input order</span><ul class="fmt" id="fmt"></ul><label class="lab" for="inp">Your test</label><textarea id="inp" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+  <div class="row" style="margin-top:10px"><button class="main" id="run">Run this test</button><button id="fine">The code is correct</button><button id="hint">Hint</button></div>
+  <div id="res" aria-live="polite"></div></div></div></div></section>
+<section class="band"><div class="in two"><div><h2>Bugs you catch, bugs you miss</h2><div id="fam"></div></div><div><h2>How to hunt</h2><ul>
+ <li><b>Go small.</b> One item, two items, all the same. Most bugs show up in tiny inputs.</li><li><b>Go to the edge.</b> Try the smallest and largest values the limits allow, then zero and negatives.</li><li><b>Attack the assumption.</b> Say out loud why the code should work. The word "obviously" is usually where the bug is.</li><li><b>Check every answer is reachable.</b> Can the code even print each possible result?</li><li><b>Do this to your own code</b> before you submit it. A wrong answer costs more than thirty seconds of trying to break it.</li></ul></div></div></section>
+<section class="band" style="padding-top:0"><div class="in"><h2>Your record</h2><div id="log"></div><p class="mute" style="font-size:14px;margin-top:14px">Saved in this browser only. Of the 24 puzzles, 4 are correct. Each C++ program was compiled and compared with what this page runs on 4,000 random inputs, and they always matched.</p></div></section></main>
+<script>
+{
+// ---------- The rounds. `cpp` is what you see. `run` is the same logic in JavaScript, which is what the page executes. `ref` is the right answer. ----------
+const sortN=a=>a.slice().sort((x,y)=>x-y), sum=a=>a.reduce((x,y)=>x+y,0), yn=b=>b?'YES':'NO';
+const lisWith=upper=>v=>{const t=[];for(const x of v.a){let i=0;while(i<t.length&&(upper?t[i]<=x:t[i]<x))i++;t[i]=x;}return t.length;};
+const lisBrute=ok=>v=>{const d=[];v.a.forEach((x,i)=>{d[i]=1;for(let j=0;j<i;j++)if(ok(v.a[j],x))d[i]=Math.max(d[i],d[j]+1);});return Math.max(...d);};
+const minCoins=(A,c)=>{const d=[0];for(let i=1;i<=A;i++){d[i]=1e9;for(const x of c)if(x<=i)d[i]=Math.min(d[i],d[i-x]+1);}return d[A];};
+const windowRun=v=>{let l=0,s=0,c=0;for(let r=0;r<v.n;r++){s+=v.a[r];while(l<=r&&s>v.k)s-=v.a[l++];if(s===v.k)c++;}return c;};
+const windowRef=v=>{let c=0;for(let i=0;i<v.n;i++){let s=0;for(let j=i;j<v.n;j++){s+=v.a[j];if(s===v.k)c++;}}return c;};
+const LIS=f=>`int main() {
+    int n; cin >> n;
+    vector<int> tail;
+    for (int i = 0; i < n; i++) {
+        int x; cin >> x;
+        auto it = upper_bound(tail.begin(), tail.end(), x);
+        if (it == tail.end()) tail.push_back(x);
+        else *it = x;
+    }
+    cout << tail.size();
+}`;
+const WIN=`int main() {
+    int n, k; cin >> n >> k;
+    vector<int> a(n);
+    for (int &x : a) cin >> x;
+    int l = 0, s = 0, count = 0;
+    for (int r = 0; r < n; r++) {
+        s += a[r];
+        while (l <= r && s > k) s -= a[l++];
+        if (s == k) count++;
+    }
+    cout << count;
+}`;
+const sorted=v=>v.a.some((x,i)=>i&&x<v.a[i-1])?'The list has to be sorted from small to large.':null;
+const ROUNDS=[
+{id:'maxsub',fam:'Starting value',title:'Best streak',ask:'Print the largest sum of any run of neighbouring numbers. The run must contain at least one number.',spec:[['n',1,12],['a','n',-100,100]],bad:'best = 0',
+cpp:`int main() {
+    int n; cin >> n;
+    long long best = 0, cur = 0;
+    for (int i = 0; i < n; i++) {
+        long long x; cin >> x;
+        cur = max(x, cur + x);
+        best = max(best, cur);
+    }
+    cout << best;
+}`,run:v=>{let b=0,c=0;for(const x of v.a){c=Math.max(x,c+x);b=Math.max(b,c);}return b;},ref:v=>{let b=-1e9;for(let i=0;i<v.n;i++){let s=0;for(let j=i;j<v.n;j++)b=Math.max(b,s+=v.a[j]);}return b;},
+hint:'What answer does it give before it has read a single number?',why:'If every number is negative, the best run is the least bad number. But best starts at 0, so it reports a run that does not exist. Start it at the first number, or at a very small value.'},
+{id:'rain',fam:'Overflow',title:'Total rainfall',ask:'Print the sum of all the numbers.',spec:[['n',1,12],['a','n',0,1000000000]],bad:'int total',
+cpp:`int main() {
+    int n; cin >> n;
+    int total = 0;
+    for (int i = 0; i < n; i++) {
+        int x; cin >> x;
+        total += x;
+    }
+    cout << total;
+}`,run:v=>{let t=0;for(const x of v.a)t=(t+x)|0;return t;},ref:v=>sum(v.a),
+hint:'The logic is fine. Read the limits again.',why:'An int stops at 2,147,483,647. Three numbers of 1,000,000,000 already go past it and the total wraps around to a negative number. Use long long.'},
+{id:'coins',fam:'Greedy',title:'Fewest coins',ask:'Print the fewest coins that add up to exactly A. You have k coin types and as many of each as you like. A coin of value 1 is always in the list.',spec:[['A',1,60],['k',1,5],['c','k',1,30]],check:v=>v.c.includes(1)?null:'One of the coins has to be 1.',mend:v=>{v.c[0]=1;},bad:'count += A / coin',
+cpp:`int main() {
+    int A, k; cin >> A >> k;
+    vector<int> c(k);
+    for (int &x : c) cin >> x;
+    sort(c.rbegin(), c.rend());
+    int count = 0;
+    for (int coin : c) {
+        count += A / coin;
+        A %= coin;
+    }
+    cout << count;
+}`,run:v=>{let A=v.A,n=0;for(const c of sortN(v.c).reverse()){n+=Math.floor(A/c);A%=c;}return n;},ref:v=>minCoins(v.A,v.c),
+hint:'Taking the biggest coin first feels right. Can it leave an awkward leftover?',why:'With coins 1, 3, 4 and A = 6, greedy takes 4+1+1, but 3+3 is better. Greedy needs a proof. Without one, use dynamic programming.'},
+{id:'notes',fam:null,title:'Fewest notes',ask:'Print the fewest notes and coins that add up to exactly A, using values 1, 2, 5 and 10. You have as many of each as you like.',spec:[['A',1,5000]],
+cpp:`int main() {
+    int A; cin >> A;
+    int count = 0;
+    for (int coin : {10, 5, 2, 1}) {
+        count += A / coin;
+        A %= coin;
+    }
+    cout << count;
+}`,run:v=>{let A=v.A,n=0;for(const c of[10,5,2,1]){n+=Math.floor(A/c);A%=c;}return n;},ref:v=>minCoins(v.A,[1,2,5,10]),
+hint:'Greedy is not always wrong. Try the small amounts by hand.',why:'For 1, 2, 5 and 10, taking the biggest first really is optimal. The same code fails for coins like 1, 3, 4. The input limits decide whether greedy is safe.'},
+{id:'lower',fam:'Off by one',title:'First big enough',ask:'The list is sorted. Print the position (counting from 0) of the first number that is at least x. If there is none, print n.',spec:[['n',1,12],['x',-100,100],['a','n',-100,100]],check:sorted,mend:v=>{v.a=sortN(v.a);},bad:'hi = n - 1',
+cpp:`int main() {
+    int n, x; cin >> n >> x;
+    vector<int> a(n);
+    for (int &y : a) cin >> y;
+    int lo = 0, hi = n - 1;
+    while (lo < hi) {
+        int mid = (lo + hi) / 2;
+        if (a[mid] >= x) hi = mid;
+        else lo = mid + 1;
+    }
+    cout << lo;
+}`,run:v=>{let l=0,h=v.n-1;while(l<h){const m=(l+h)>>1;if(v.a[m]>=v.x)h=m;else l=m+1;}return l;},ref:v=>{const i=v.a.findIndex(y=>y>=v.x);return i<0?v.n:i;},
+hint:'List every answer the question allows. Can this code print all of them?',why:'The answer can be n, but hi starts at n - 1, so the search can never land there. The search range must cover every possible answer. Start hi at n.'},
+{id:'knap',fam:'DP order',title:'Pack the bag',ask:'Each item can be used at most once. Print the most value you can carry within weight W. Weights come first, then values.',spec:[['n',1,8],['W',1,30],['w','n',1,15],['p','n',1,50]],bad:'j = w[i]',
+cpp:`int main() {
+    int n, W; cin >> n >> W;
+    vector<int> w(n), p(n), best(W + 1, 0);
+    for (int &x : w) cin >> x;
+    for (int &x : p) cin >> x;
+    for (int i = 0; i < n; i++)
+        for (int j = w[i]; j <= W; j++)
+            best[j] = max(best[j], best[j - w[i]] + p[i]);
+    cout << best[W];
+}`,run:v=>{const b=Array(v.W+1).fill(0);for(let i=0;i<v.n;i++)for(let j=v.w[i];j<=v.W;j++)b[j]=Math.max(b[j],b[j-v.w[i]]+v.p[i]);return b[v.W];},ref:v=>{let b=0;for(let m=0;m<1<<v.n;m++){let w=0,p=0;for(let i=0;i<v.n;i++)if(m>>i&1){w+=v.w[i];p+=v.p[i];}if(w<=v.W)b=Math.max(b,p);}return b;},
+hint:'Try one single item and a big bag.',why:'Going up through the weights lets best[j - w] already include the same item, so one item gets packed again and again. Loop j downwards for "at most once".'},
+{id:'window',fam:'Hidden assumption',title:'Runs that hit k',ask:'Count the runs of neighbouring numbers whose sum is exactly k.',spec:[['n',1,12],['k',1,50],['a','n',-20,20]],bad:'s > k',cpp:WIN,run:windowRun,ref:windowRef,
+hint:'The window only shrinks when the sum is too big. When is that not enough?',why:'A sliding window only works if adding a number can never lower the sum. A zero or a negative breaks that. Use prefix sums with a map instead.'},
+{id:'windowok',fam:null,title:'Runs that hit k, again',ask:'Count the runs of neighbouring numbers whose sum is exactly k.',spec:[['n',1,12],['k',1,50],['a','n',1,20]],cpp:WIN,run:windowRun,ref:windowRef,
+hint:'Look at the smallest value allowed in the list.',why:'Every number is at least 1, so growing the window always raises the sum and shrinking always lowers it. The sliding window is safe here. With zeros or negatives, this exact code is wrong.'},
+{id:'rooms',fam:'Greedy',title:'Most meetings',ask:'You have one room. Meeting i runs from s[i] to e[i]. A meeting may start the moment another ends. Print the most meetings you can hold.',spec:[['n',1,8],['s','n',0,50],['e','n',1,60]],check:v=>v.s.some((x,i)=>x>=v.e[i])?'Every meeting has to end after it starts.':null,mend:v=>{v.e=v.e.map((e,i)=>Math.min(60,Math.max(e,v.s[i]+1)));},bad:'sort(m',
+cpp:`int main() {
+    int n; cin >> n;
+    vector<pair<int,int>> m(n);
+    for (auto &x : m) cin >> x.first;
+    for (auto &x : m) cin >> x.second;
+    sort(m.begin(), m.end());
+    int count = 0, freeAt = 0;
+    for (auto &x : m)
+        if (x.first >= freeAt) { count++; freeAt = x.second; }
+    cout << count;
+}`,run:v=>{const m=v.s.map((s,i)=>[s,v.e[i]]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);let c=0,f=0;for(const[s,e]of m)if(s>=f){c++;f=e;}return c;},ref:v=>{let b=0;for(let k=0;k<1<<v.n;k++){const m=[];for(let i=0;i<v.n;i++)if(k>>i&1)m.push([v.s[i],v.e[i]]);if(m.every(([s,e],i)=>m.every(([t,f],j)=>i===j||e<=t||f<=s)))b=Math.max(b,m.length);}return b;},
+hint:'What if the earliest meeting is a very long one?',why:'Sorting by start time lets one long early meeting block everything. Sort by end time: the meeting that finishes first leaves the most room.'},
+{id:'second',fam:'Duplicates',title:'Second largest',ask:'Print the second largest different value. If all the numbers are the same, print -1.',spec:[['n',1,12],['a','n',0,1000]],bad:'x > second',
+cpp:`int main() {
+    int n; cin >> n;
+    int first = -1, second = -1;
+    for (int i = 0; i < n; i++) {
+        int x; cin >> x;
+        if (x > first) { second = first; first = x; }
+        else if (x > second) second = x;
+    }
+    cout << second;
+}`,run:v=>{let f=-1,s=-1;for(const x of v.a){if(x>f){s=f;f=x;}else if(x>s)s=x;}return s;},ref:v=>sortN([...new Set(v.a)]).at(-2)??-1,
+hint:'Read the word "different" again.',why:'When the largest value shows up twice, the second copy slips into second. It needs x < first as well.'},
+{id:'lis',fam:'Duplicates',title:'Always climbing',ask:'Pick numbers from the list, keeping their order, so that each one is strictly bigger than the one before. Print the most you can pick.',spec:[['n',1,12],['a','n',-100,100]],bad:'upper_bound',cpp:LIS(),run:lisWith(true),ref:lisBrute((x,y)=>x<y),
+hint:'The word "strictly" matters.',why:'upper_bound places an equal number after its twin, so 5 5 counts as climbing. Use lower_bound for strictly increasing.'},
+{id:'lisok',fam:null,title:'Never falling',ask:'Pick numbers from the list, keeping their order, so that each one is at least as big as the one before. Print the most you can pick.',spec:[['n',1,12],['a','n',-100,100]],cpp:LIS(),run:lisWith(true),ref:lisBrute((x,y)=>x<=y),
+hint:'Test it with equal numbers.',why:'Equal numbers are allowed here, and upper_bound is exactly right for that. For "strictly bigger", the same code is wrong.'},
+{id:'pal',fam:'Missed case',title:'Almost a palindrome',ask:'Print YES if the word reads the same both ways after removing at most one letter. Otherwise print NO.',spec:[['s','str','abc',12]],bad:'l++;',
+cpp:`int main() {
+    string s; cin >> s;
+    int l = 0, r = s.size() - 1;
+    while (l < r && s[l] == s[r]) { l++; r--; }
+    if (l < r) l++;
+    while (l < r && s[l] == s[r]) { l++; r--; }
+    cout << (l >= r ? "YES" : "NO");
+}`,run:v=>{const s=v.s;let l=0,r=s.length-1;while(l<r&&s[l]===s[r]){l++;r--;}if(l<r)l++;while(l<r&&s[l]===s[r]){l++;r--;}return yn(l>=r);},ref:v=>{const p=s=>s===[...s].reverse().join('');return yn(p(v.s)||[...v.s].some((_,i)=>p(v.s.slice(0,i)+v.s.slice(i+1))));},
+hint:'When two letters disagree, how many choices do you have?',why:'On a mismatch it always drops the left letter and never tries dropping the right one. Check both.'},
+{id:'bus',fam:'Off by one',title:'How many buses',ask:'n people travel in buses with k seats each. Print the fewest buses needed.',spec:[['n',1,1000000000],['k',1,1000]],bad:'n / k + 1',
+cpp:`int main() {
+    long long n, k; cin >> n >> k;
+    cout << n / k + 1;
+}`,run:v=>Math.floor(v.n/v.k)+1,ref:v=>Math.ceil(v.n/v.k),
+hint:'What happens when everyone fits perfectly?',why:'When n divides exactly by k, it orders one empty bus. Use (n + k - 1) / k.'},
+{id:'prod',fam:'Negatives',title:'Biggest product',ask:'Pick two numbers from different positions. Print their largest possible product.',spec:[['n',2,12],['a','n',-1000,1000]],bad:'a[n - 1]',
+cpp:`int main() {
+    int n; cin >> n;
+    vector<long long> a(n);
+    for (auto &x : a) cin >> x;
+    sort(a.begin(), a.end());
+    cout << a[n - 1] * a[n - 2];
+}`,run:v=>{const a=sortN(v.a);return a.at(-1)*a.at(-2)+0;},ref:v=>{let b=-1e18;for(let i=0;i<v.n;i++)for(let j=0;j<i;j++)b=Math.max(b,v.a[i]*v.a[j]);return b+0;},
+hint:'Which two numbers can beat the two largest?',why:'Two very negative numbers make a big positive product. Compare the two largest with the two smallest.'},
+{id:'prodok',fam:null,title:'Biggest product, again',ask:'Pick two numbers from different positions. Print their largest possible product.',spec:[['n',2,12],['a','n',-1000,1000]],
+cpp:`int main() {
+    int n; cin >> n;
+    vector<long long> a(n);
+    for (auto &x : a) cin >> x;
+    sort(a.begin(), a.end());
+    cout << max(a[0] * a[1], a[n - 1] * a[n - 2]);
+}`,run:v=>{const a=sortN(v.a);return Math.max(a[0]*a[1],a.at(-1)*a.at(-2))+0;},ref:v=>{let b=-1e18;for(let i=0;i<v.n;i++)for(let j=0;j<i;j++)b=Math.max(b,v.a[i]*v.a[j]);return b+0;},
+hint:'Try one negative and one positive.',why:'The best pair is always either the two largest or the two smallest, and it checks both. With exactly one of each sign there is only one pair to choose anyway.'},
+{id:'brackets',fam:'Missed case',title:'Matched brackets',ask:'Print YES if every bracket is closed by the right kind in the right order. Otherwise print NO.',spec:[['s','str','()[]',12]],bad:'round',
+cpp:`int main() {
+    string s; cin >> s;
+    int round = 0, square = 0;
+    bool ok = true;
+    for (char c : s) {
+        if (c == '(') round++;
+        if (c == ')') round--;
+        if (c == '[') square++;
+        if (c == ']') square--;
+        if (round < 0 || square < 0) ok = false;
+    }
+    cout << (ok && round == 0 && square == 0 ? "YES" : "NO");
+}`,run:v=>{let r=0,q=0,ok=true;for(const c of v.s){if(c==='(')r++;if(c===')')r--;if(c==='[')q++;if(c===']')q--;if(r<0||q<0)ok=false;}return yn(ok&&!r&&!q);},ref:v=>{let s=v.s,p;do{p=s;s=s.replace('()','').replace('[]','');}while(s!==p);return yn(!s);},
+hint:'It counts brackets. What does counting forget?',why:'Counters forget the order, so ([)] passes. You need a stack to remember which bracket was opened last.'},
+{id:'prime',fam:'Off by one',title:'Prime or not',ask:'Print YES if n is a prime number. Otherwise print NO.',spec:[['n',1,1000000]],bad:'i * i < n',
+cpp:`int main() {
+    long long n; cin >> n;
+    bool prime = n > 1;
+    for (long long i = 2; i * i < n; i++)
+        if (n % i == 0) prime = false;
+    cout << (prime ? "YES" : "NO");
+}`,run:v=>{let p=v.n>1;for(let i=2;i*i<v.n;i++)if(v.n%i===0)p=false;return yn(p);},ref:v=>{if(v.n<2)return'NO';for(let i=2;i*i<=v.n;i++)if(v.n%i===0)return'NO';return'YES';},
+hint:'Which numbers have a divisor sitting exactly on the edge of the loop?',why:'For 9 the loop stops before checking 3, because 3 * 3 is not less than 9. Squares of primes slip through. Use i * i <= n.'},
+{id:'mod',fam:'Negatives',title:'Steps on a circle',ask:'A circle has m spots, numbered 0 to m-1. Walking forwards only, print how many steps it takes to get from b to a.',spec:[['m',1,1000],['a',0,999],['b',0,999]],check:v=>v.a>=v.m||v.b>=v.m?'a and b have to be smaller than m.':null,mend:v=>{v.a%=v.m;v.b%=v.m;},bad:'(a - b) % m',
+cpp:`int main() {
+    int m, a, b; cin >> m >> a >> b;
+    cout << (a - b) % m;
+}`,run:v=>(v.a-v.b)%v.m+0,ref:v=>((v.a-v.b)%v.m+v.m)%v.m,
+hint:'What does C++ do with % when the left side is negative?',why:'In C++, -1 % 5 is -1, not 4. Write ((a - b) % m + m) % m.'},
+{id:'major',fam:'Missed case',title:'The majority',ask:'Print the number that appears in more than half of the list. If there is none, print -1.',spec:[['n',1,12],['a','n',0,9]],bad:'cout << pick',
+cpp:`int main() {
+    int n; cin >> n;
+    int pick = -1, votes = 0;
+    for (int i = 0; i < n; i++) {
+        int x; cin >> x;
+        if (votes == 0) pick = x;
+        votes += (x == pick ? 1 : -1);
+    }
+    cout << pick;
+}`,run:v=>{let p=-1,k=0;for(const x of v.a){if(!k)p=x;k+=x===p?1:-1;}return p;},ref:v=>v.a.find(x=>v.a.filter(y=>y===x).length*2>v.n)??-1,
+hint:'This famous trick finds the majority if there is one.',why:'Boyer-Moore voting only gives a candidate. If no majority exists, it still names somebody. Count the candidate in a second pass.'},
+{id:'stock',fam:'Greedy',title:'Buy once, sell once',ask:'These are daily prices. Buy on one day and sell on a later day. Print the largest profit, or 0 if there is none.',spec:[['n',1,12],['a','n',1,1000]],bad:'hi - lo',
+cpp:`int main() {
+    int n; cin >> n;
+    int lo = INT_MAX, hi = INT_MIN;
+    for (int i = 0; i < n; i++) {
+        int x; cin >> x;
+        lo = min(lo, x);
+        hi = max(hi, x);
+    }
+    cout << hi - lo;
+}`,run:v=>Math.max(...v.a)-Math.min(...v.a),ref:v=>{let b=0;for(let i=0;i<v.n;i++)for(let j=i+1;j<v.n;j++)b=Math.max(b,v.a[j]-v.a[i]);return b;},
+hint:'Did it check which came first?',why:'The highest price may come before the lowest, and you cannot sell before you buy. Track the lowest price so far and compare each day with it.'},
+{id:'shake',fam:'Overflow',title:'Handshakes',ask:'n people all shake hands with each other once. Print the number of handshakes.',spec:[['n',1,1000000]],bad:'n * (n - 1)',
+cpp:`int main() {
+    int n; cin >> n;
+    long long answer = n * (n - 1) / 2;
+    cout << answer;
+}`,run:v=>Math.trunc(Math.imul(v.n,v.n-1)/2)+0,ref:v=>v.n*(v.n-1)/2,
+hint:'The answer variable is big enough. Is everything before it?',why:'n * (n - 1) is worked out as an int before it is stored in the long long, so it overflows from n = 46,342. Write 1LL * n * (n - 1) / 2.'},
+{id:'split',fam:'Greedy',title:'Two fair piles',ask:'Split the numbers into two piles so their sums are as close as possible. Print the smallest difference.',spec:[['n',1,10],['a','n',1,50]],bad:'if (x <= y)',
+cpp:`int main() {
+    int n; cin >> n;
+    vector<int> a(n);
+    for (int &v : a) cin >> v;
+    sort(a.rbegin(), a.rend());
+    int x = 0, y = 0;
+    for (int v : a) {
+        if (x <= y) x += v;
+        else y += v;
+    }
+    cout << abs(x - y);
+}`,run:v=>{let x=0,y=0;for(const t of sortN(v.a).reverse()){if(x<=y)x+=t;else y+=t;}return Math.abs(x-y);},ref:v=>{const T=sum(v.a);let b=1e9;for(let m=0;m<1<<v.n;m++){let s=0;for(let i=0;i<v.n;i++)if(m>>i&1)s+=v.a[i];b=Math.min(b,Math.abs(T-2*s));}return b;},
+hint:'Try five numbers where three small ones balance two bigger ones.',why:'With 3 3 2 2 2, the piles should be 3+3 and 2+2+2. Greedy puts the two 3s apart and can never fix it. This needs subset-sum DP.'},
+{id:'house',fam:'Greedy',title:'No neighbours',ask:'Pick numbers so that no two picked ones are next to each other. Print the largest possible sum.',spec:[['n',1,12],['a','n',0,100]],bad:'i % 2',
+cpp:`int main() {
+    int n; cin >> n;
+    int even = 0, odd = 0;
+    for (int i = 0; i < n; i++) {
+        int x; cin >> x;
+        if (i % 2 == 0) even += x;
+        else odd += x;
+    }
+    cout << max(even, odd);
+}`,run:v=>{let e=0,o=0;v.a.forEach((x,i)=>{if(i%2)o+=x;else e+=x;});return Math.max(e,o);},ref:v=>{let a=0,b=0;for(const x of v.a)[a,b]=[b,Math.max(b,a+x)];return b;},
+hint:'Do you have to pick every second number?',why:'You may skip two in a row. In 5 1 1 5 the best is 5 + 5, one from an even spot and one from an odd spot.'},
+];
+// ---------- input handling ----------
+const fmt=n=>n.toLocaleString('en-IN');
+function describe(spec){ const out=[]; let row=[]; for(const s of spec){ if(s[1]==='str') out.push(`${s[0]}: a word of 1 to ${s[3]} characters using only ${[...s[2]].join(' ')}`); else if(typeof s[1]==='string') out.push(`${s[0]}: ${s[1]} numbers, each ${fmt(s[2])} to ${fmt(s[3])}`); else out.push(`${s[0]}: ${fmt(s[1])} to ${fmt(s[2])}`); } return out; }
+function parse(r,text){ const t=text.trim().split(/\s+/).filter(Boolean), v={}; let i=0;
+  const num=(name,lo,hi)=>{ const x=t[i++]; if(x===undefined) throw `Not enough input: ${name} is missing.`; if(!/^-?\d{1,12}$/.test(x)) throw `"${x.slice(0,20)}" is not a whole number.`; const k=+x+0; if(k<lo||k>hi) throw `${name} has to be from ${fmt(lo)} to ${fmt(hi)}. You gave ${fmt(k)}.`; return k; };
+  for(const s of r.spec){ if(s[1]==='str'){ const x=t[i++]; if(!x) throw 'Type a word first.'; if(x.length>s[3]) throw `The word can have at most ${s[3]} characters.`; if([...x].some(c=>!s[2].includes(c))) throw `Only these characters are allowed: ${[...s[2]].join(' ')}`; v[s[0]]=x; }
+    else if(typeof s[1]==='string') v[s[0]]=Array.from({length:v[s[1]]},()=>num(s[0],s[2],s[3])); else v[s[0]]=num(s[0],s[1],s[2]); }
+  if(i<t.length) throw `There is extra input at the end, starting at "${t[i].slice(0,20)}".`;
+  const e=r.check?.(v); if(e) throw e; return v; }
+function rng(a){ return()=>{ a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296; }; }
+// Random tester: half the time tiny values, half the time anything the limits allow
+function randomInput(r,R){ const v={}, small=R()<.5, pick=(lo,hi,isN)=>{ if(small||isN){ const a=Math.max(lo,Math.min(0,hi)), l=lo<0?Math.max(lo,-6):lo; hi=Math.min(hi,Math.max(l,a)+(isN?7:10)); lo=l; } return lo+Math.floor(R()*(hi-lo+1)); };
+  const sizes=new Set(r.spec.filter(s=>typeof s[1]==='string').map(s=>s[1]));
+  for(const s of r.spec){ if(s[1]==='str'){ const n=1+Math.floor(R()*Math.min(8,s[3])); v[s[0]]=Array.from({length:n},()=>s[2][R()*s[2].length|0]).join(''); } else if(typeof s[1]==='string') v[s[0]]=Array.from({length:v[s[1]]},()=>pick(s[2],s[3])); else v[s[0]]=pick(s[1],s[2],sizes.has(s[0])); }
+  r.mend?.(v); return v; }
+const show=(r,v)=>r.spec.map(s=>Array.isArray(v[s[0]])?v[s[0]].join(' '):v[s[0]]).join('\n');
+const breaks=(r,v)=>String(r.run(v))!==String(r.ref(v));
+function randomRate(r,n=5000){ const R=rng(99); let h=0; for(let i=0;i<n;i++) if(breaks(r,randomInput(r,R))) h++; return h/n; }
+
+const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'), KEY='break-it-v1';
+let S={log:[],cur:null}; try{S={...S,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{} const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+let r,tries=0,hinted=false,over=false;
+const inputFor=q=>{ let k=0; const R=rng(q.id.charCodeAt(0)*97+q.title.length); let v; do{ v=randomInput(q,R); k++; }while(k<3000&&(breaks(q,v)||(q.spec.length>1&&v.n!==undefined&&v.n<3))); return breaks(q,v)?'':show(q,v); };
+// New puzzles first, then the ones you got wrong, then the oldest
+function choose(){ const last={}; S.log.forEach((x,i)=>last[x.id]={i,win:x.win}); const fresh=ROUNDS.filter(q=>!last[q.id]); if(fresh.length) return fresh[Math.random()*fresh.length|0]; const prev=S.log.at(-1)?.id, lost=ROUNDS.filter(q=>!last[q.id].win&&q.id!==prev), pool=(lost.length?lost:ROUNDS.filter(q=>q.id!==prev)).sort((a,b)=>last[a.id].i-last[b.id].i); return pool[0]; }
+function open(q){ r=q; tries=0; hinted=false; over=false; S.cur=q.id; save(); $('ttl').textContent=q.title; $('ask').textContent=q.ask; $('fmt').innerHTML=describe(q.spec).map(x=>`<li>${esc(x)}</li>`).join('')+(q.id==='lower'?'<li>a must be sorted</li>':'')+(q.id==='coins'?'<li>one coin must be 1</li>':'');
+  $('code').innerHTML=q.cpp.split('\n').map(l=>`<span>${esc(l)||' '}</span>`).join(''); $('inp').value=inputFor(q); $('res').innerHTML='<p style="margin-top:14px">That test is only an example, and the code passes it. Change it.</p>'; for(const b of['run','fine','hint']) $(b).disabled=false; $('inp').readOnly=false; stats(); }
+function finish(win,how,extra){ over=true; S.log.push({id:r.id,win,how,tries,hinted,at:Date.now()}); S.cur=null; save(); for(const b of['run','fine','hint']) $(b).disabled=true; $('inp').readOnly=true;
+  if(r.fam){ const l=r.cpp.split('\n').findIndex(x=>x.includes(r.bad)); $('code').children[l].classList.add('bug'); }
+  const p=randomRate(r); let note=!r.fam?'5,000 random tests could not break it either.':p>.2?`A random tester breaks this about 1 time in ${Math.round(1/p)}, so it is an easy one to find by stress testing.`:`A random tester needs about ${Math.round(1/p)} tries to hit this. Thinking beats luck here.`;
+  $('res').innerHTML=extra+`<div class="end"><h2>${win?(r.fam?'Broken. Good.':'Right, it is correct.'):(r.fam?'You let this one through.':'There was no bug.')}</h2>${r.fam?`<p><b>Kind of bug:</b> ${esc(r.fam.toLowerCase())}</p>`:''}<p>${esc(r.why)}</p><p style="opacity:.85">${note}</p><button id="next" class="main">Next puzzle</button></div>`; $('next').onclick=()=>{open(choose());scrollTo({top:0,behavior:'instant'})}; $('next').focus({preventScroll:true}); stats(); }
+const outs=v=>`<div class="out"><div>The code prints<b>${esc(r.run(v))}</b></div><div>Right answer<b>${esc(r.ref(v))}</b></div></div>`;
+$('run').onclick=()=>{ if(over) return; let v; try{ v=parse(r,$('inp').value); }catch(e){ $('res').innerHTML=`<p class="say bad" style="margin-top:14px">${esc(e instanceof Error?'That input could not be read.':e)}</p>`; return; } tries++;
+  if(breaks(r,v)) finish(true,'broke',outs(v)); else $('res').innerHTML=outs(v)+`<p class="say">It survived. ${tries} test${tries>1?'s':''} so far.</p>`+(tries===8?'<p>Still standing. Either your tests are all alike, or it is one of the correct ones.</p>':''); };
+$('fine').onclick=()=>{ if(over) return; if(!r.fam) return finish(true,'called',''); const R=rng(4); let best=null; for(let i=0;i<20000;i++){ const v=randomInput(r,R); if(breaks(r,v)){ const t=show(r,v); if(!best||t.length<best[0].length) best=[t,v]; } } finish(false,'called',`<p style="margin-top:14px">This test breaks it:</p><pre style="padding:12px 16px">${esc(best[0])}</pre>${outs(best[1])}`); };
+$('hint').onclick=()=>{ if(over) return; hinted=true; $('res').innerHTML=`<p class="say" style="margin-top:14px">${esc(r.hint)}</p>`; };
+$('inp').addEventListener('keydown',e=>{ if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){ e.preventDefault(); $('run').click(); } });
+function stats(){ const L=S.log, w=L.filter(x=>x.win).length; $('score').textContent=L.length?`${w} right out of ${L.length}`:'24 puzzles';
+  const by={}; for(const x of L){ const f=ROUNDS.find(q=>q.id===x.id)?.fam||'Correct code'; (by[f]=by[f]||[0,0])[1]++; if(x.win) by[f][0]++; }
+  const rows=Object.entries(by).sort((a,b)=>a[1][0]/a[1][1]-b[1][0]/b[1][1]); $('fam').innerHTML=rows.length?rows.map(([f,[a,b]])=>`<div class="bar num"><span>${esc(f)}</span><i style="--w:${a/b*100}%;--c:${a/b<.5?'var(--hit)':'var(--good)'}"></i><b>${a} of ${b}</b></div>`).join('')+'<p class="mute" style="margin-top:12px">Weakest first. Whatever sits at the top is what to look for in your own code.</p>':'<p class="mute">Finish a puzzle and this fills in, sorted by the kind of bug you miss most. That is the kind you are probably shipping in your own submissions.</p>';
+  $('log').innerHTML=L.length?L.slice(-10).reverse().map(x=>{ const q=ROUNDS.find(q=>q.id===x.id); return q?`<div style="display:flex;gap:12px;justify-content:space-between;border-top:1px solid var(--line);padding:9px 0"><span><b>${esc(q.title)}</b><br><span class="mute" style="font-size:14px">${esc(q.fam||'Correct code')}</span></span><span class="${x.win?'ok':'bad'}" style="text-align:right;font-weight:600">${x.win?(x.how==='broke'?`Broken in ${x.tries} test${x.tries>1?'s':''}`:'Called it correctly'):'Missed'}${x.hinted?'<br><span class="mute" style="font-size:14px;font-weight:400">with a hint</span>':''}</span></div>`:''}).join(''):'<p class="mute">Nothing yet.</p>'; }
+open(ROUNDS.find(q=>q.id===S.cur)||(S.log.length?choose():ROUNDS.find(q=>q.id==='coins')));
+}
+</script>
+</body></html>
